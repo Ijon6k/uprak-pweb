@@ -1,39 +1,51 @@
 services:
-  # Database MySQL
-  db:
-    image: mysql:8.0
-    container_name: manga_db
-    restart: always
-    environment:
-      MYSQL_DATABASE: manga_readlist
-      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
-    ports:
-      - "3306:3306"
-    volumes:
-      - db_data:/var/lib/mysql
-      - ./database:/docker-entrypoint-initdb.d
+    # Database MySQL
+    db:
+        image: mysql:8.0
+        container_name: manga_db
+        restart: always
+        environment:
+            MYSQL_DATABASE: manga_readlist
+            MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+        # Port 3306 saya hapus dari luar agar aman, akses lewat PHPMyAdmin saja
+        volumes:
+            - db_data:/var/lib/mysql
+            - ./database:/docker-entrypoint-initdb.d
 
-  # Backend PHP
-  backend:
-    build: ./backend
-    container_name: manga_backend
-    ports:
-      - "8080:80"
-    volumes:
-      - ./backend:/var/www/html
-    depends_on:
-      - db
-  phpmyadmin:
-    image: phpmyadmin:latest
-    container_name: manga_phpmyadmin
-    restart: always
-    environment:
-      - PMA_HOST=db
-      - PMA_ARBITRARY=1
-    ports:
-      - "8081:80" # Akses lewat localhost:8081
-    depends_on:
-      - db
+    # Backend PHP
+    backend:
+        build: ./backend
+        container_name: manga_backend
+        # Port 8080 tetap saya buka untuk testing backend saja
+        ports:
+            - "8080:80"
+        volumes:
+            - ./backend:/var/www/html
+        depends_on:
+            - db
+
+    # Frontend React + Nginx Internal
+    frontend:
+        build: ./frontend
+        container_name: manga_frontend
+        # Port 3000 adalah pintu utama aplikasi kamu sekarang
+        ports:
+            - "3000:80"
+        depends_on:
+            - backend
+
+    # PHPMyAdmin
+    phpmyadmin:
+        image: phpmyadmin:latest
+        container_name: manga_phpmyadmin
+        restart: always
+        environment:
+            - PMA_HOST=db
+            - PMA_ARBITRARY=1
+        ports:
+            - "8081:80"
+        depends_on:
+            - db
 
 volumes:
-  db_data:
+    db_data:
